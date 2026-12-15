@@ -1,0 +1,43 @@
+Description: Find Qt6GuiPrivate explicitly for Qt 6.12
+Qt 6.12 no longer installs the private CMake target through the regular
+Qt6Gui package. Find Qt6GuiPrivate directly while retaining the old
+component lookup for older Qt releases.
+Forwarded: not-needed
+Author: lichenggang <lichenggang@uniontech.com>
+Last-Update: 2026-12-15
+---
+diff --git a/CMakeLists.txt b/CMakeLists.txt
+index 9e6afd8..2e77142 100644
+--- a/CMakeLists.txt
++++ b/CMakeLists.txt
+@@ -40,11 +40,15 @@ else()
+ endif()
+ 
+ set(REQUIRED_QT_VERSION 6.5.0)
++find_package(Qt6Gui ${REQUIRED_QT_VERSION} REQUIRED NO_MODULE)
+ if (WITH_WAYLAND)
+-    set(_qtgui_find_components COMPONENTS Private)
++    # Qt6GuiPrivate must be found before Qt6WaylandClient
++    if (Qt6Gui_VERSION VERSION_GREATER_EQUAL "6.10.0")
++        find_package(Qt6GuiPrivate ${REQUIRED_QT_VERSION} REQUIRED NO_MODULE)
++    else()
++        find_package(Qt6Gui ${REQUIRED_QT_VERSION} REQUIRED NO_MODULE COMPONENTS Private)
++    endif()
+ endif()
+-# QtGui must be found before Qt5WaylandClient
+-find_package(Qt6Gui ${REQUIRED_QT_VERSION} REQUIRED NO_MODULE ${_qtgui_find_components})
+ 
+ if (WITH_X11)
+     find_package(X11 REQUIRED MODULE)
+@@ -69,6 +73,11 @@ endif()
+ option(USE_DBUS "Build components using DBus (get color scheme information via XDG portals)" ${USE_DBUS_DEFAULT})
+ if(USE_DBUS)
+     find_package(Qt6DBus ${REQUIRED_QT_VERSION} REQUIRED NO_MODULE)
++    if (Qt6Gui_VERSION VERSION_GREATER_EQUAL "6.10.0")
++        find_package(Qt6GuiPrivate ${REQUIRED_QT_VERSION} REQUIRED NO_MODULE)
++    else()
++        find_package(Qt6Gui ${REQUIRED_QT_VERSION} REQUIRED NO_MODULE COMPONENTS Private)
++    endif()
+     set(WITH_DBUS ON)
+ endif()
+ 
